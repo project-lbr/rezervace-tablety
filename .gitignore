@@ -1,0 +1,12 @@
+# Konfigurace vázaná na konkrétní počítač. Do Gitu nepatří.
+# Vzor pro ostatní je v config/config.example.php.
+config/config.php
+
+# Editory a operační systémy
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Závislosti, pokud je budete používat
+/vendor/

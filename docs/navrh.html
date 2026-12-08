@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Návrh rezervace tabletů</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: jeden sloupec dokumentu, vlevo lepivý obsah na širokých obrazovkách; diagramy a tabulky ve vlastním scroll kontejneru */
+:root {
+  --bg: #f5f7f6;
+  --surface: #ffffff;
+  --fg: #1d2a2f;
+  --muted: #5a6b71;
+  --line: #d6dfdd;
+  --accent: #1f6f78;
+  --accent-soft: #e1efee;
+  --warn: #9a5b00;
+  --warn-soft: #fbf0dc;
+  --code-bg: #eef2f1;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131a1c; --surface: #1a2326; --fg: #e3ebe9; --muted: #9aaeb0; --line: #2d3a3d;
+    --accent: #6cc3c9; --accent-soft: #1d3436; --warn: #f0b860; --warn-soft: #3a2e1a; --code-bg: #202b2e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131a1c; --surface: #1a2326; --fg: #e3ebe9; --muted: #9aaeb0; --line: #2d3a3d;
+  --accent: #6cc3c9; --accent-soft: #1d3436; --warn: #f0b860; --warn-soft: #3a2e1a; --code-bg: #202b2e;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; } nav.toc { position: static !important; } }
+nav.toc { position: sticky; top: calc(24px + env(safe-area-inset-top, 0px)); align-self: start; font-size: 14px; }
+nav.toc p { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+nav.toc a { color: var(--fg); text-decoration: none; display: block; padding: 3px 8px; border-left: 2px solid var(--line); }
+nav.toc a:hover, nav.toc a:focus-visible { border-left-color: var(--accent); color: var(--accent); outline: none; }
+main { min-width: 0; display: grid; gap: 56px; }
+header h1 { font-family: var(--font-display); font-size: clamp(30px, 5vw, 44px); line-height: 1.1; margin: 0 0 12px; text-wrap: balance; }
+header .eyebrow { font-family: var(--font-mono); font-size: 13px; color: var(--accent); margin: 0 0 10px; }
+header p { max-width: 66ch; margin: 0; color: var(--muted); }
+section { display: grid; gap: 16px; min-width: 0; }
+h2 { font-family: var(--font-display); font-size: 26px; line-height: 1.2; margin: 0; text-wrap: balance; scroll-margin-top: 20px; }
+h3 { font-family: var(--font-display); font-size: 18px; margin: 8px 0 0; }
+p, li { max-width: 70ch; }
+p { margin: 0; }
+ul, ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+code { font-family: var(--font-mono); font-size: .86em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+.scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+pre { margin: 0; padding: 18px 20px; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.55; }
+pre.mermaid { font-family: var(--font-body); display: flex; justify-content: center; min-width: min-content; }
+.tree .d { color: var(--accent); font-weight: 600; }
+.tree .c { color: var(--muted); }
+.tree .n { color: var(--warn); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; background: var(--code-bg); }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+td.ok { color: var(--accent); font-weight: 700; }
+td.no { color: var(--muted); }
+.callout { background: var(--accent-soft); border-radius: 8px; padding: 14px 18px; display: grid; gap: 6px; }
+.callout.warn { background: var(--warn-soft); }
+.callout strong { font-family: var(--font-display); }
+.decisions { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.decision { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: grid; gap: 8px; align-content: start; }
+.decision .q { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.decision .a { font-family: var(--font-display); font-size: 18px; line-height: 1.25; }
+.decision p { font-size: 14.5px; }
+.legend { font-size: 14px; color: var(--muted); }
+.pill { display: inline-block; font-family: var(--font-mono); font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--code-bg); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Obsah">
+    <p>Obsah</p>
+    <ol>
+      <li><a href="#rozhodnuti">Vlastní rozhodnutí</a></li>
+      <li><a href="#model">Datový model</a></li>
+      <li><a href="#slozky">Struktura složek</a></li>
+      <li><a href="#stranky">Stránky a role</a></li>
+      <li><a href="#pozadavek">Průběh požadavku</a></li>
+      <li><a href="#rezervace">Vytvoření rezervace</a></li>
+      <li><a href="#stavy">Stavy zařízení</a></li>
+      <li><a href="#opravneni">Oprávnění</a></li>
+      <li><a href="#data">Ukázková data</a></li>
+      <li><a href="#postup">Postup práce</a></li>
+      <li><a href="#pozor">Na co dát pozor</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header>
+      <p class="eyebrow">semestrální projekt · PHP 8.1+ · MariaDB · PDO</p>
+      <h1>Návrh rezervačního systému na tablety</h1>
+      <p>Návrh vychází ze zadání (<code>ZADANI.md</code>) a z připravené kostry. Zachovává její styl: jednoduché PHP bez frameworku, jedna stránka = jeden soubor v <code>public/</code>, logika ve funkcích v <code>src/</code>, HTML v <code>templates/</code>. Nic z toho zatím není vytvořené.</p>
+    </header>
+
+    <section id="rozhodnuti">
+      <h2>Vlastní rozhodnutí (návrh)</h2>
+      <p>Zadání tyto čtyři věci nechává na vás a chce je popsat v README. Navrhuji varianty, které se dobře implementují i obhajují.</p>
+      <div class="decisions">
+        <div class="decision">
+          <span class="q">Zrušená rezervace</span>
+          <span class="a">Jen se označí</span>
+          <p>Sloupce <code>zruseno_v</code> a <code>zrusil_id</code>. Zůstává historie i informace, kdo rušil (učitel, nebo správce). Kontrola kolizí zrušené rezervace ignoruje.</p>
+        </div>
+        <div class="decision">
+          <span class="q">Zařízení jde do opravy / vyřadí se</span>
+          <span class="a">Správce vidí dotčené rezervace a potvrdí</span>
+          <p>Před změnou stavu se zobrazí budoucí rezervace s tímto zařízením. Po potvrzení se zařízení z nich odebere. Rezervace, ve které nezbude žádné zařízení, se automaticky zruší. Probíhající a minulé rezervace zůstávají beze změny.</p>
+        </div>
+        <div class="decision">
+          <span class="q">Rezervuje i správce?</span>
+          <span class="a">Ano, stejným formulářem</span>
+          <p>Správce je zároveň učitel. Rezervace je vedená na jeho účet a platí pro něj stejná pravidla.</p>
+        </div>
+        <div class="decision">
+          <span class="q">Nejdelší rezervace</span>
+          <span class="a">Max. 7 dní, nejvýše 90 dní dopředu</span>
+          <p>Konstanty v <code>config.php</code> (<code>max_delka_hodin</code>, <code>max_dni_dopredu</code>), takže je jde snadno změnit.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="model">
+      <h2>Datový model</h2>
+      <p>Čtyři tabulky. Správce nemá vlastní tabulku, je to <code>uzivatel</code> s rolí <code>spravce</code>. Tabulku pojmenovávám <code>uzivatel</code> místo <code>ucitel</code>, protože obsahuje obě role (zadání názvy nechává na vás). Vztah M:N mezi rezervací a zařízením řeší vazební tabulka <code>rezervace_zarizeni</code>.</p>
+      <div class="scroll">
+<pre class="mermaid">
+erDiagram
+    uzivatel ||--o{ rezervace : "vytváří"
+    uzivatel |o--o{ rezervace : "zrušil"
+    rezervace ||--|{ rezervace_zarizeni : "obsahuje"
+    zarizeni ||--o{ rezervace_zarizeni : "je v"
+
+    uzivatel {
+        int id PK
+        varchar jmeno
+        varchar prijmeni
+        varchar email UK
+        varchar heslo_hash "VARCHAR(255)"
+        enum role "ucitel | spravce"
+        tinyint aktivni
+        datetime vytvoreno
+    }
+    zarizeni {
+        int id PK
+        varchar inventarni_cislo UK
+        varchar nazev
+        varchar model
+        enum stav "v_provozu | v_oprave | vyrazene"
+        text poznamka
+        datetime vytvoreno
+        datetime upraveno
+    }
+    rezervace {
+        int id PK
+        int uzivatel_id FK
+        datetime zacatek
+        datetime konec
+        varchar trida "např. 7.B"
+        varchar ucel
+        datetime vytvoreno
+        datetime zruseno_v "NULL = platná"
+        int zrusil_id FK "NULL"
+    }
+    rezervace_zarizeni {
+        int rezervace_id PK, FK
+        int zarizeni_id PK, FK
+    }
+</pre>
+      </div>
+      <h3>Omezení a indexy</h3>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Co</th><th>Proč</th></tr></thead>
+          <tbody>
+            <tr><td><code>UNIQUE(email)</code></td><td>Přihlášení e-mailem, dva účty nesmí mít stejný.</td></tr>
+            <tr><td><code>UNIQUE(inventarni_cislo)</code></td><td>Zařízení je jednoznačně identifikovatelné.</td></tr>
+            <tr><td><code>CHECK (konec &gt; zacatek)</code></td><td>Pojistka v databázi navíc k validaci v PHP (MariaDB 10.2+ CHECK vynucuje).</td></tr>
+            <tr><td><code>PRIMARY KEY (rezervace_id, zarizeni_id)</code></td><td>Jedno zařízení nejde do jedné rezervace přidat dvakrát.</td></tr>
+            <tr><td><code>INDEX (zarizeni_id)</code> ve vazební tabulce</td><td>Hledání kolizí jde od zařízení.</td></tr>
+            <tr><td><code>INDEX (zacatek, konec)</code> v rezervaci</td><td>Dotazy na překryv termínu.</td></tr>
+            <tr><td>FK <code>rezervace → uzivatel</code>: <code>ON DELETE RESTRICT</code></td><td>Uživatele s historií nejde smazat (místo mazání <code>aktivni = 0</code>).</td></tr>
+            <tr><td>FK <code>rezervace_zarizeni → rezervace</code>: <code>ON DELETE CASCADE</code></td><td>Kdyby se rezervace přece jen mazala, vazby zmizí s ní.</td></tr>
+            <tr><td>FK <code>rezervace_zarizeni → zarizeni</code>: <code>ON DELETE RESTRICT</code></td><td>Zařízení se nemaže, jen vyřazuje. Historie zůstane.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="slozky">
+      <h2>Struktura složek a souborů</h2>
+      <p class="legend">Barevně: <span class="pill" style="color:var(--accent)">složka</span> <span class="pill" style="color:var(--warn)">nový soubor</span> ostatní soubory už v kostře jsou a upraví se.</p>
+      <div class="scroll">
+<pre class="tree"><span class="d">rezervace-tablety/</span>
+├── <span class="d">config/</span>
+│   ├── bootstrap.php            <span class="c"># načte src/, session, db() — doplnit require nových souborů</span>
+│   ├── config.php               <span class="c"># lokální, v .gitignore</span>
+│   └── config.example.php       <span class="c"># vzor; sjednotit název DB, přidat limity rezervace</span>
+├── <span class="d">db/</span>
+│   ├── schema.sql               <span class="c"># DROP + CREATE TABLE pro 4 tabulky</span>
+│   └── seed.sql                 <span class="c"># 1 správce, 8 učitelů, 15+ zařízení, 30+ rezervací</span>
+├── <span class="d">docs/</span>
+│   ├── <span class="n">schema.png</span>               <span class="c"># ER diagram (export z draw.io)</span>
+│   └── <span class="n">schema.drawio</span>            <span class="c"># zdroj obrázku, ať jde upravit</span>
+├── <span class="d">src/</span>                         <span class="c"># logika, žádné HTML</span>
+│   ├── Database.php             <span class="c"># beze změny</span>
+│   ├── helpers.php              <span class="c"># e(), redirect(), input() + flash zprávy, formátování data</span>
+│   ├── <span class="n">auth.php</span>                 <span class="c"># prihlas(), odhlas(), uzivatel(), vyzadujPrihlaseni(), vyzadujSpravce()</span>
+│   ├── <span class="n">csrf.php</span>                 <span class="c"># csrfToken(), csrfPole(), overCsrf()</span>
+│   ├── <span class="n">validace.php</span>             <span class="c"># parsujTermin(), overTermin(), overEmail() …</span>
+│   ├── <span class="n">zarizeni.php</span>             <span class="c"># seznam, detail, uložení, změna stavu, dostupnost v termínu</span>
+│   ├── <span class="n">rezervace.php</span>            <span class="c"># najdiKolize(), vytvorRezervaci(), zrusRezervaci(), seznamy</span>
+│   └── <span class="n">uzivatele.php</span>            <span class="c"># seznam učitelů, vytvorUcitele()</span>
+├── <span class="d">templates/</span>                   <span class="c"># jen výpis, žádné dotazy do DB</span>
+│   ├── <span class="d">casti/</span>
+│   │   ├── <span class="n">hlavicka.php</span>         <span class="c"># &lt;head&gt;, &lt;header&gt;, otevře &lt;main&gt;</span>
+│   │   ├── <span class="n">navigace.php</span>         <span class="c"># menu podle role + tlačítko Odhlásit (POST formulář)</span>
+│   │   ├── <span class="n">zpravy.php</span>           <span class="c"># flash zprávy a chyby formuláře</span>
+│   │   └── <span class="n">paticka.php</span>
+│   ├── <span class="n">prihlaseni.php</span>
+│   ├── <span class="n">prehled.php</span>              <span class="c"># zařízení + volno v termínu + checkboxy</span>
+│   ├── <span class="n">rezervace-formular.php</span>
+│   ├── <span class="n">rezervace-seznam.php</span>     <span class="c"># sdílí „moje“ i „všechny“ (správce vidí sloupec Učitel)</span>
+│   ├── <span class="n">zarizeni-seznam.php</span>      <span class="c"># správa zařízení</span>
+│   ├── <span class="n">zarizeni-formular.php</span>    <span class="c"># nové / úprava</span>
+│   ├── <span class="n">zarizeni-stav.php</span>        <span class="c"># potvrzení změny stavu + dotčené rezervace</span>
+│   ├── <span class="n">ucitele.php</span>              <span class="c"># seznam + formulář nového účtu</span>
+│   └── <span class="n">chyba.php</span>                <span class="c"># 403 / 404</span>
+├── <span class="d">public/</span>                      <span class="c"># jediná složka dostupná z prohlížeče</span>
+│   ├── index.php                <span class="c"># přepsat: přesměruje na prihlaseni.php nebo prehled.php</span>
+│   ├── <span class="n">prihlaseni.php</span>           <span class="c"># GET formulář, POST ověření</span>
+│   ├── <span class="n">odhlaseni.php</span>            <span class="c"># jen POST</span>
+│   ├── <span class="n">prehled.php</span>              <span class="c"># učitel i správce</span>
+│   ├── <span class="n">rezervace-nova.php</span>       <span class="c"># GET formulář, POST uložení</span>
+│   ├── <span class="n">moje-rezervace.php</span>
+│   ├── <span class="n">rezervace-zrusit.php</span>     <span class="c"># jen POST, vlastník nebo správce</span>
+│   ├── <span class="n">sprava-rezervace.php</span>     <span class="c"># správce: všechny rezervace, filtr</span>
+│   ├── <span class="n">sprava-zarizeni.php</span>      <span class="c"># správce: seznam zařízení</span>
+│   ├── <span class="n">zarizeni-upravit.php</span>     <span class="c"># správce: nové (bez id) / úprava (?id=)</span>
+│   ├── <span class="n">zarizeni-stav.php</span>        <span class="c"># správce: změna stavu s potvrzením</span>
+│   ├── <span class="n">sprava-ucitelu.php</span>       <span class="c"># správce: seznam + založení účtu</span>
+│   ├── hash.php                 <span class="c"># před odevzdáním smazat</span>
+│   ├── <span class="d">css/</span>style.css            <span class="c"># přepsat vlastním responzivním stylem</span>
+│   └── <span class="d">js/</span><span class="n">app.js</span>               <span class="c"># volitelné: min. datum, „vybrat vše“; nic nevaliduje za server</span>
+├── .gitignore
+├── compose.yaml
+├── README.md                    <span class="c"># vyplnit</span>
+└── ZADANI.md</pre>
+      </div>
+      <p>Všechny stránky jsou v jedné složce <code>public/</code> a odkazují se relativně, jak doporučuje <code>templates/README.md</code>. Stránky správce mají předponu <code>sprava-</code> místo podsložky, takže relativní cesty k CSS zůstanou stejné.</p>
+    </section>
+
+    <section id="stranky">
+      <h2>Mapa stránek podle role</h2>
+      <div class="scroll">
+<pre class="mermaid">
+flowchart LR
+    start([index.php]) -->|nepřihlášený| login[prihlaseni.php]
+    start -->|přihlášený| prehled
+    login -->|POST ok| prehled
+
+    subgraph U["Učitel i správce"]
+        prehled[prehled.php<br/>zařízení + volno v termínu]
+        nova[rezervace-nova.php]
+        moje[moje-rezervace.php]
+        zrusit{{rezervace-zrusit.php<br/>POST}}
+        prehled -->|vybraná zařízení + termín| nova
+        nova -->|POST ok| moje
+        moje -->|tlačítko Zrušit| zrusit
+        zrusit --> moje
+    end
+
+    subgraph S["Jen správce"]
+        sprR[sprava-rezervace.php]
+        sprZ[sprava-zarizeni.php]
+        zup[zarizeni-upravit.php]
+        zst[zarizeni-stav.php]
+        sprU[sprava-ucitelu.php]
+        sprR -->|Zrušit| zrusit
+        sprZ --> zup
+        sprZ --> zst
+    end
+
+    prehled -.menu.-> sprR
+    prehled -.menu.-> sprZ
+    prehled -.menu.-> sprU
+    odhl{{odhlaseni.php<br/>POST}} --> login
+</pre>
+      </div>
+      <p>Šestiúhelníky jsou skripty bez vlastní stránky: přijmou POST, provedou akci a přesměrují zpět.</p>
+    </section>
+
+    <section id="pozadavek">
+      <h2>Průběh jednoho požadavku</h2>
+      <p>Každá stránka v <code>public/</code> má stejnou kostru: kontrola přístupu, zpracování POST, načtení dat, vykreslení šablony. Po úspěšném POST vždy přesměrování (vzor Post/Redirect/Get), aby obnovení stránky neodeslalo formulář znovu.</p>
+      <div class="scroll">
+<pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant B as Prohlížeč
+    participant P as public/stranka.php
+    participant A as src/auth.php + csrf.php
+    participant L as src/rezervace.php …
+    participant D as MariaDB (PDO)
+    participant T as templates/
+
+    B->>P: GET nebo POST
+    P->>P: require config/bootstrap.php (session, db)
+    P->>A: vyzadujPrihlaseni() / vyzadujSpravce()
+    A-->>B: 302 na přihlášení nebo 403, pokud nesmí
+    alt POST
+        P->>A: overCsrf($_POST['csrf'])
+        P->>L: validace + akce (např. vytvorRezervaci)
+        L->>D: připravené dotazy, transakce
+        D-->>L: výsledek
+        alt chyba validace / kolize
+            L-->>P: pole chyb
+            P->>T: formulář s chybami a vyplněnými hodnotami
+            T-->>B: 422 + HTML
+        else úspěch
+            P->>P: flash('Rezervace vytvořena')
+            P-->>B: 302 redirect (PRG)
+        end
+    else GET
+        P->>L: načti data
+        L->>D: SELECT
+        P->>T: hlavicka + navigace + šablona + paticka
+        T-->>B: HTML (vše přes e())
+    end
+</pre>
+      </div>
+    </section>
+
+    <section id="rezervace">
+      <h2>Vytvoření rezervace a kontrola kolizí</h2>
+      <p>Nejdůležitější část aplikace. Všechny kontroly běží na serveru, i když formulář nabízí jen dostupná zařízení: požadavek může být podvržený.</p>
+      <div class="scroll">
+<pre class="mermaid">
+flowchart TD
+    A[POST rezervace-nova.php] --> B{CSRF token platný?}
+    B -- ne --> X1[403]
+    B -- ano --> C["Načíst vstupy:<br/>zarizeni[], zacatek, konec, trida, ucel"]
+    C --> D{Validace polí}
+    D -- chyba --> E[Formulář znovu s chybami]
+    D -- ok --> F{"začátek v budoucnosti?<br/>konec po začátku?<br/>délka ≤ limit?"}
+    F -- ne --> E
+    F -- ano --> G[BEGIN TRANSACTION]
+    G --> H[SELECT zařízení WHERE id IN … FOR UPDATE]
+    H --> I{Všechna existují<br/>a jsou v_provozu?}
+    I -- ne --> R[ROLLBACK] --> E
+    I -- ano --> J[najdiKolize: překryv termínu<br/>s nezrušenými rezervacemi]
+    J --> K{Nějaká kolize?}
+    K -- ano --> R2[ROLLBACK] --> E2["Chyba: „Tablet T-07 je obsazen<br/>rezervací č. 42 (Novák, 7.B, 8:50–9:40)“"]
+    K -- ne --> L[INSERT rezervace<br/>INSERT rezervace_zarizeni × n]
+    L --> M[COMMIT] --> N[flash + redirect na moje-rezervace.php]
+</pre>
+      </div>
+      <h3>Dotaz na kolize</h3>
+      <p>Dva intervaly se překrývají, když jeden začne dřív, než druhý skončí, a naopak. Ostré nerovnosti zajistí, že navazující termíny (konec 9:40, začátek 9:40) kolizí nejsou.</p>
+      <div class="scroll">
+<pre>SELECT z.id, z.inventarni_cislo, z.nazev,
+       r.id AS rezervace_id, r.zacatek, r.konec, r.trida,
+       u.jmeno, u.prijmeni
+FROM rezervace_zarizeni rz
+JOIN rezervace r ON r.id = rz.rezervace_id
+JOIN zarizeni  z ON z.id = rz.zarizeni_id
+JOIN uzivatel  u ON u.id = r.uzivatel_id
+WHERE rz.zarizeni_id IN (?, ?, ?)     -- otazníky podle počtu vybraných
+  AND r.zruseno_v IS NULL
+  AND r.zacatek &lt; ?                    -- konec nové rezervace
+  AND r.konec   &gt; ?                    -- začátek nové rezervace</pre>
+      </div>
+      <p>Stejný dotaz (bez <code>IN</code>) poslouží i přehledu zařízení, který ukazuje, kdo má tablet v zadaném termínu. <code>FOR UPDATE</code> v transakci zabrání tomu, aby dva učitelé ve stejné vteřině zarezervovali totéž zařízení.</p>
+    </section>
+
+    <section id="stavy">
+      <h2>Stavy zařízení</h2>
+      <div class="scroll">
+<pre class="mermaid">
+stateDiagram-v2
+    [*] --> v_provozu : správce založí
+    v_provozu --> v_oprave : porucha
+    v_oprave --> v_provozu : opraveno
+    v_provozu --> vyrazene
+    v_oprave --> vyrazene
+    vyrazene --> v_provozu : omylem vyřazeno (volitelné)
+    note right of v_oprave
+        Nenabízí se k rezervaci.
+        Budoucí rezervace: správce
+        potvrdí odebrání zařízení.
+    end note
+    note right of vyrazene
+        Záznam se nemaže,
+        historie rezervací zůstává.
+    end note
+</pre>
+      </div>
+    </section>
+
+    <section id="opravneni">
+      <h2>Oprávnění k akcím</h2>
+      <p>Kontroluje se na serveru v každém skriptu, ne jen skrytím odkazu. U zrušení se kontroluje i vlastnictví: <code>WHERE id = ? AND (uzivatel_id = ? OR :je_spravce)</code>, takže změna <code>id</code> v požadavku nic nezmůže.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Akce</th><th>Metoda</th><th>Nepřihlášený</th><th>Učitel</th><th>Správce</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Přihlášení</th><td>POST</td><td class="ok">ano</td><td class="no">—</td><td class="no">—</td></tr>
+            <tr><th scope="row">Odhlášení</th><td>POST</td><td class="no">ne</td><td class="ok">ano</td><td class="ok">ano</td></tr>
+            <tr><th scope="row">Přehled zařízení a volna</th><td>GET</td><td class="no">ne</td><td class="ok">ano</td><td class="ok">ano</td></tr>
+            <tr><th scope="row">Vytvořit rezervaci</th><td>POST</td><td class="no">ne</td><td class="ok">ano</td><td class="ok">ano</td></tr>
+            <tr><th scope="row">Seznam vlastních rezervací</th><td>GET</td><td class="no">ne</td><td class="ok">ano</td><td class="ok">ano</td></tr>
+            <tr><th scope="row">Zrušit budoucí rezervaci</th><td>POST</td><td class="no">ne</td><td class="ok">jen svou</td><td class="ok">kteroukoli</td></tr>
+            <tr><th scope="row">Seznam všech rezervací</th><td>GET</td><td class="no">ne</td><td class="no">ne (403)</td><td class="ok">ano</td></tr>
+            <tr><th scope="row">Založit / upravit zařízení</th><td>POST</td><td class="no">ne</td><td class="no">ne (403)</td><td class="ok">ano</td></tr>
+            <tr><th scope="row">Změnit stav zařízení</th><td>POST</td><td class="no">ne</td><td class="no">ne (403)</td><td class="ok">ano</td></tr>
+            <tr><th scope="row">Založit účet učitele</th><td>POST</td><td class="no">ne</td><td class="no">ne (403)</td><td class="ok">ano</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <strong>Bezpečnostní minimum v každém souboru</strong>
+        <ul>
+          <li>Výstup vždy přes <code>e()</code>, i data z databáze.</li>
+          <li>Jen <code>db()-&gt;run/all/one</code> s parametry, žádné skládání SQL z hodnot. <code>ORDER BY</code> jen z pevného seznamu.</li>
+          <li>Po přihlášení <code>session_regenerate_id(true)</code>, do session jen <code>id</code> uživatele. Role se čte z DB, aby se deaktivace projevila hned.</li>
+          <li>CSRF token (dobrovolné rozšíření, ale jde o pár řádků) ve všech POST formulářích.</li>
+          <li>Neaktivní účet se nepřihlásí. Chybová hláška u přihlášení neprozradí, jestli e-mail existuje.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="data">
+      <h2>Ukázková data v <code>seed.sql</code></h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Co</th><th>Počet</th><th>Poznámka</th></tr></thead>
+          <tbody>
+            <tr><td>Správce</td><td>1</td><td><code>spravce@skola.test</code> (doména <code>.test</code> je vyhrazená, nikomu nepatří)</td></tr>
+            <tr><td>Učitelé</td><td>8</td><td>smyšlená jména, jeden neaktivní pro ukázku</td></tr>
+            <tr><td>Zařízení</td><td>16</td><td>13 v provozu, 2 v opravě, 1 vyřazené; čísla typu <code>TAB-001</code></td></tr>
+            <tr><td>Rezervace</td><td>32</td><td>cca 14 minulých, 16 budoucích, 2 zrušené</td></tr>
+            <tr><td>z toho s více zařízeními</td><td>≥ 6</td><td>např. celá třída 10 tabletů</td></tr>
+            <tr><td>Navazující dvojice</td><td>1</td><td>stejný tablet, 8:50–9:40 a 9:40–10:30, pro předvedení hranice kolize</td></tr>
+            <tr><td>Vyřazené zařízení v minulé rezervaci</td><td>1</td><td>ukáže, že historie zůstává</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Termíny relativně: <code>CURDATE() + INTERVAL 3 DAY + INTERVAL 8 HOUR + INTERVAL 50 MINUTE</code>, aby budoucí rezervace byly budoucí i v době hodnocení. Vazby na rezervace se v seedu vkládají s pevnými <code>id</code>, aby šly snadno spárovat. Hashe hesel spočítat přes <code>public/hash.php</code>.</p>
+    </section>
+
+    <section id="postup">
+      <h2>Doporučený postup práce</h2>
+      <ol>
+        <li><strong>Databáze:</strong> <code>schema.sql</code>, pak minimální <code>seed.sql</code> (správce + 1 učitel + pár zařízení). Ověřit na kontrolní stránce kostry.</li>
+        <li><strong>Šablony a CSS:</strong> hlavička, navigace, patička, zprávy, základní responzivní styl.</li>
+        <li><strong>Přihlášení:</strong> <code>auth.php</code>, <code>csrf.php</code>, <code>prihlaseni.php</code>, <code>odhlaseni.php</code>, nový <code>index.php</code>.</li>
+        <li><strong>Správa zařízení:</strong> seznam, nové/úprava, změna stavu (zatím bez dotčených rezervací).</li>
+        <li><strong>Přehled a rezervace:</strong> <code>prehled.php</code> s volbou termínu, <code>rezervace-nova.php</code> s validací, transakcí a kolizemi.</li>
+        <li><strong>Seznamy a rušení:</strong> moje rezervace, všechny rezervace, <code>rezervace-zrusit.php</code> s kontrolou vlastníka.</li>
+        <li><strong>Účty učitelů</strong> a dokončení změny stavu zařízení s dotčenými rezervacemi.</li>
+        <li><strong>Plný seed</strong> podle tabulky výše, ruční test všech pravidel ze zadání (včetně podvrženého POST, např. přes DevTools).</li>
+        <li><strong>Odevzdání:</strong> <code>docs/schema.png</code>, README, smazat <code>hash.php</code>, <code>git init</code>, ověřit čerstvý klon podle README.</li>
+      </ol>
+    </section>
+
+    <section id="pozor">
+      <h2>Na co dát pozor v kostře</h2>
+      <div class="callout warn">
+        <strong>Nesoulad názvu databáze</strong>
+        <p><code>config.example.php</code> má <code>'name' =&gt; 'rezervace'</code>, ale <code>schema.sql</code>, <code>seed.sql</code> i váš <code>config.php</code> používají <code>rezervace_tablety</code>. Kdo projekt naklonuje, nepřipojí se. Vzor je potřeba opravit.</p>
+      </div>
+      <div class="callout warn">
+        <strong>README popisuje Docker, ne XAMPP</strong>
+        <p>Projekt běží v Dockeru (<code>compose.yaml</code>, host <code>db</code>, heslo <code>root</code>), protože XAMPP na Arch Linuxu nefunguje spolehlivě. Zadání to dovoluje, README ale musí popsat právě tento postup: <code>docker compose up -d</code>, import SQL a adresu aplikace. Vzorový <code>config.example.php</code> má odpovídat Dockeru.</p>
+      </div>
+      <div class="callout">
+        <strong>Časové pásmo</strong>
+        <p>Bootstrap nastavuje PHP na <code>Europe/Prague</code>, MariaDB v Dockeru běží v UTC. Proto „teď“ porovnávat v PHP a do dotazů předávat jako parametr, ne používat <code>NOW()</code> v SQL. Případně do <code>compose.yaml</code> ke službě <code>db</code> přidat <code>TZ: Europe/Prague</code>.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+mermaid.initialize({ startOnLoad: true, theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "default" });
+</script>
+</body>
+</html>

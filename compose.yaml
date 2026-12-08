@@ -1,0 +1,33 @@
+services:
+  web:
+    image: php:8.2-apache
+    restart: unless-stopped
+    command: bash -c "docker-php-ext-install pdo pdo_mysql mysqli && apache2-foreground"
+    ports:
+      - "80:80"
+    volumes:
+      - .:/var/www/html/rezervace-tablety-kostra
+    depends_on:
+      - db
+
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: rezervace_tablety
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: db
+
+volumes:
+  db_data:

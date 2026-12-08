@@ -1,0 +1,565 @@
+/*
+ * Vzhled aplikace Rezervace tabletů.
+ *
+ * Vlastní styl bez frameworku. Mobil je výchozí, širší obrazovky přidávají
+ * rozvržení v media queries na konci souboru. Barvy jsou v proměnných.
+ * Aplikace má jen světlé téma, i když má systém zapnutý tmavý režim.
+ */
+
+:root {
+    --text: #1d2430;
+    --text-tlumeny: #5b6575;
+    --pozadi: #f4f6f9;
+    --plocha: #ffffff;
+    --linka: #d9dee6;
+    --hlavni: #1f5fa8;
+    --hlavni-tmava: #164a85;
+    --hlavni-svetla: #e6eef8;
+    --ok: #1d7a46;
+    --ok-pozadi: #e5f4ea;
+    --chyba: #b3261e;
+    --chyba-pozadi: #fbe9e7;
+    --varovani: #8a5a00;
+    --varovani-pozadi: #fff3d6;
+    --sedy-pozadi: #eceff3;
+    --radius: 6px;
+    --stin: 0 1px 2px rgb(0 0 0 / 6%), 0 2px 8px rgb(0 0 0 / 4%);
+
+    /* Formulářové prvky a posuvníky prohlížeč vykreslí světle */
+    color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+    color: var(--text);
+    background: var(--pozadi);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+a {
+    color: var(--hlavni);
+}
+
+a:hover {
+    color: var(--hlavni-tmava);
+}
+
+h1 {
+    font-size: 1.6rem;
+    margin: 0 0 1rem;
+    line-height: 1.25;
+}
+
+h2 {
+    font-size: 1.2rem;
+    margin: 0 0 0.75rem;
+}
+
+small {
+    color: var(--text-tlumeny);
+}
+
+/* Odkaz pro klávesnici a čtečky, viditelný jen po zaměření */
+.preskocit {
+    position: absolute;
+    left: -9999px;
+}
+
+.preskocit:focus {
+    left: 1rem;
+    top: 1rem;
+    z-index: 10;
+    background: var(--plocha);
+    padding: 0.5rem 1rem;
+}
+
+/* Text jen pro čtečky obrazovky */
+.skryte {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Záhlaví a navigace */
+
+.zahlavi {
+    background: var(--plocha);
+    border-bottom: 1px solid var(--linka);
+}
+
+.zahlavi-obsah {
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 0.75rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+}
+
+.logo {
+    font-weight: 700;
+    font-size: 1.15rem;
+    text-decoration: none;
+    color: var(--text);
+}
+
+.logo::before {
+    content: "▭ ";
+    color: var(--hlavni);
+}
+
+.navigace {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+}
+
+.navigace ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.navigace a {
+    display: block;
+    padding: 0.35rem 0.65rem;
+    border-radius: var(--radius);
+    text-decoration: none;
+}
+
+.navigace a:hover {
+    background: var(--hlavni-svetla);
+}
+
+.navigace a[aria-current="page"] {
+    background: var(--hlavni);
+    color: #fff;
+}
+
+.odhlaseni {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.kdo {
+    font-size: 0.95rem;
+}
+
+/* Obsah */
+
+main {
+    flex: 1;
+    width: 100%;
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+}
+
+.paticka {
+    border-top: 1px solid var(--linka);
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-tlumeny);
+    padding: 1rem;
+}
+
+.paticka p {
+    margin: 0;
+}
+
+.karta {
+    background: var(--plocha);
+    border: 1px solid var(--linka);
+    border-radius: var(--radius);
+    box-shadow: var(--stin);
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.prihlaseni {
+    max-width: 26rem;
+    margin: 2rem auto;
+}
+
+.chybova {
+    max-width: 36rem;
+    margin: 2rem auto;
+    text-align: center;
+}
+
+.upozorneni {
+    border-left: 4px solid var(--varovani);
+}
+
+.napoveda {
+    color: var(--text-tlumeny);
+    font-size: 0.95rem;
+}
+
+/* Zprávy */
+
+.zprava {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+    margin: 0 0 1rem;
+    border-left: 4px solid;
+}
+
+.zprava p,
+.zprava ul {
+    margin: 0;
+}
+
+.zprava ul {
+    padding-left: 1.25rem;
+    margin-top: 0.25rem;
+}
+
+.zprava-ok {
+    color: var(--ok);
+    background: var(--ok-pozadi);
+}
+
+.zprava-chyba {
+    color: var(--chyba);
+    background: var(--chyba-pozadi);
+}
+
+.chyba-pole {
+    color: var(--chyba);
+    font-size: 0.9rem;
+    margin: 0.25rem 0 0;
+}
+
+/* Formuláře */
+
+.formular p {
+    margin: 0 0 1rem;
+}
+
+.formular label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.formular .volba label,
+.seznam-zarizeni label {
+    font-weight: normal;
+}
+
+fieldset {
+    border: 1px solid var(--linka);
+    border-radius: var(--radius);
+    background: var(--plocha);
+    padding: 1rem;
+    margin: 0 0 1.25rem;
+}
+
+legend {
+    font-weight: 700;
+    padding: 0 0.35rem;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="datetime-local"],
+select,
+textarea {
+    width: 100%;
+    max-width: 28rem;
+    font: inherit;
+    color: var(--text);
+    background: var(--plocha);
+    border: 1px solid var(--linka);
+    border-radius: var(--radius);
+    padding: 0.45rem 0.6rem;
+}
+
+input:focus,
+select:focus,
+textarea:focus,
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid var(--hlavni);
+    outline-offset: 1px;
+}
+
+[aria-invalid="true"] {
+    border-color: var(--chyba);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--hlavni);
+    vertical-align: -0.15rem;
+}
+
+button,
+.tlacitko {
+    display: inline-block;
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: var(--hlavni);
+    border: 1px solid var(--hlavni);
+    border-radius: var(--radius);
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+button:hover,
+.tlacitko:hover {
+    background: var(--hlavni-tmava);
+    border-color: var(--hlavni-tmava);
+    color: #fff;
+}
+
+button.vedlejsi {
+    color: var(--hlavni);
+    background: transparent;
+}
+
+button.vedlejsi:hover {
+    background: var(--hlavni-svetla);
+    color: var(--hlavni);
+}
+
+button.nebezpecne {
+    background: var(--chyba);
+    border-color: var(--chyba);
+    padding: 0.3rem 0.7rem;
+}
+
+button.nebezpecne:hover {
+    filter: brightness(0.9);
+}
+
+/* Tlačítko, které vypadá jako odkaz (odhlášení, deaktivace) */
+button.tlacitko-odkaz {
+    color: var(--hlavni);
+    background: none;
+    border: none;
+    padding: 0;
+    text-decoration: underline;
+    font-weight: normal;
+}
+
+button.tlacitko-odkaz:hover {
+    color: var(--hlavni-tmava);
+    background: none;
+}
+
+.akce {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+}
+
+.filtr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0 1rem;
+}
+
+.filtr select {
+    width: auto;
+}
+
+.termin fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0 1rem;
+}
+
+.termin fieldset p {
+    flex: 1 1 12rem;
+}
+
+.termin fieldset p:last-child {
+    flex: 0 0 auto;
+}
+
+.seznam-zarizeni {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+    display: grid;
+    gap: 0.5rem;
+}
+
+.seznam-zarizeni li {
+    border: 1px solid var(--linka);
+    border-radius: var(--radius);
+    padding: 0.5rem 0.75rem;
+}
+
+.seznam-zarizeni li.obsazene {
+    background: var(--varovani-pozadi);
+}
+
+.seznam-zarizeni .obsazeno {
+    display: block;
+    color: var(--varovani);
+    margin-left: 1.6rem;
+}
+
+/* Tabulky */
+
+.tabulka-obal {
+    overflow-x: auto;
+    background: var(--plocha);
+    border: 1px solid var(--linka);
+    border-radius: var(--radius);
+    margin-bottom: 1.25rem;
+}
+
+.tabulka {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+.tabulka caption {
+    text-align: left;
+    padding: 0.6rem 0.75rem;
+    color: var(--text-tlumeny);
+    font-size: 0.9rem;
+}
+
+.tabulka th,
+.tabulka td {
+    text-align: left;
+    vertical-align: top;
+    padding: 0.55rem 0.75rem;
+    border-top: 1px solid var(--linka);
+}
+
+.tabulka thead th {
+    background: var(--sedy-pozadi);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-tlumeny);
+}
+
+.tabulka tbody th small {
+    display: block;
+    font-weight: normal;
+}
+
+.tabulka tr.zrusena td,
+.tabulka tr.zrusena th {
+    color: var(--text-tlumeny);
+}
+
+.tabulka tr.nedostupne {
+    background: var(--sedy-pozadi);
+}
+
+.tabulka form {
+    margin: 0;
+}
+
+.akce-radku {
+    white-space: nowrap;
+}
+
+.akce-radku a + a {
+    margin-left: 0.75rem;
+}
+
+/* Štítky stavů */
+
+.stitek {
+    display: inline-block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: var(--sedy-pozadi);
+    color: var(--text-tlumeny);
+    white-space: nowrap;
+}
+
+.stitek-v_provozu,
+.stitek-volne,
+.stitek-budouci {
+    background: var(--ok-pozadi);
+    color: var(--ok);
+}
+
+.stitek-v_oprave,
+.stitek-obsazene,
+.stitek-probiha {
+    background: var(--varovani-pozadi);
+    color: var(--varovani);
+}
+
+.stitek-vyrazene,
+.stitek-zrusena {
+    background: var(--chyba-pozadi);
+    color: var(--chyba);
+}
+
+/* Širší obrazovky */
+
+@media (min-width: 48rem) {
+    .navigace {
+        flex: 1 1 auto;
+    }
+
+    h1 {
+        font-size: 1.9rem;
+    }
+
+    .seznam-zarizeni {
+        grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    }
+}
+
+@media (min-width: 64rem) {
+    .dva-sloupce {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 1.5rem;
+        align-items: start;
+    }
+}
+
+@media print {
+    .zahlavi,
+    .paticka,
+    form button {
+        display: none;
+    }
+}
