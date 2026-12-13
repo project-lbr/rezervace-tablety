@@ -162,15 +162,6 @@ v [docs/popis-reseni.md](docs/popis-reseni.md).
   zrušení); aplikace funguje i bez něj
 - Python 3 s matplotlib jen pro vykreslení `docs/schema.png`
 
-## Použití AI
-
-Návrh (`docs/navrh.html`) i celé řešení vygeneroval Claude Code (model Claude
-Opus) podle zadání a návrhu: databázové schéma, ukázková data, PHP kód,
-šablony, CSS, ER diagram i tento README. Hashe hesel v `db/seed.sql` nejsou
-vymyšlené, spočítalo je PHP v kontejneru přes `password_hash()`. Claude Code
-také ověřil funkčnost skriptem s `curl` (přihlášení obou rolí, vytvoření
-rezervace, kolize, navazující termín, podvržené zařízení v opravě, zrušení
-cizí rezervace, 403 pro učitele) a prohlédl vzhled v prohlížeči.
 
 ## Stav dokončení
 
