@@ -2,11 +2,20 @@ services:
   web:
     image: php:8.2-apache
     restart: unless-stopped
-    command: bash -c "docker-php-ext-install pdo pdo_mysql mysqli && apache2-foreground"
+    # Apache servíruje jen složku public/. Zbytek projektu (src/, config/,
+    # db/, .git/) leží mimo kořen webu a z prohlížeče není dostupný.
+    environment:
+      APACHE_DOCUMENT_ROOT: /var/www/app/public
+    command: >
+      bash -c "sed -ri 's!/var/www/html!$${APACHE_DOCUMENT_ROOT}!g'
+      /etc/apache2/sites-available/*.conf /etc/apache2/apache2.conf
+      && docker-php-ext-install pdo pdo_mysql mysqli
+      && apache2-foreground"
+    # Adresa 127.0.0.1 = port je dostupný jen z tohoto počítače, ne z sítě
     ports:
-      - "80:80"
+      - "127.0.0.1:80:80"
     volumes:
-      - .:/var/www/html/rezervace-tablety-kostra
+      - .:/var/www/app
     depends_on:
       - db
 
@@ -16,8 +25,8 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: rezervace_tablety
-    ports:
-      - "3306:3306"
+    # Žádný port ven: aplikace i phpMyAdmin se k databázi připojují
+    # uvnitř Dockeru přes název služby "db".
     volumes:
       - db_data:/var/lib/mysql
 
@@ -25,7 +34,7 @@ services:
     image: phpmyadmin/phpmyadmin
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     environment:
       PMA_HOST: db
 
