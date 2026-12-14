@@ -11,5 +11,5 @@ Thumbs.db
 # Závislosti, pokud je budete používat
 /vendor/
 
-# Not inclucind my helping files for Claude
-my.md
+# Soukromé pracovní soubory
+.moje/
