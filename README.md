@@ -57,9 +57,12 @@ MariaDB 10.11 a phpMyAdmin.
 připojení k internetu při prvním spuštění (stahují se obrazy a instaluje se
 rozšíření PDO). PHP ani MySQL v systému instalované být nemusí.
 
-**Volné porty:** 80 (aplikace), 3306 (databáze) a 8080 (phpMyAdmin). Pokud na
-počítači běží XAMPP, jiný Apache nebo MySQL, nejdřív je vypněte, jinak se
-kontejnery nespustí.
+**Volné porty:** 80 (aplikace) a 8080 (phpMyAdmin). Pokud na počítači běží
+XAMPP nebo jiný webový server, nejdřív ho vypněte, jinak se kontejnery
+nespustí. Oba porty jsou otevřené jen na adrese `127.0.0.1`, takže aplikace
+a phpMyAdmin jsou dostupné pouze z vlastního počítače, ne z okolní sítě.
+Databáze ven port nemá vůbec, aplikace i phpMyAdmin se k ní připojují uvnitř
+Dockeru.
 
 1. Naklonujte repozitář a přejděte do jeho složky:
    ```bash
@@ -79,10 +82,11 @@ kontejnery nespustí.
 4. Otevřete phpMyAdmin na `http://localhost:8080` a přihlaste se: uživatel
    `root`, heslo `root`. Na úvodní stránce, bez vybrané databáze, otevřete
    záložku Import a naimportujte `db/schema.sql`, poté `db/seed.sql`.
-5. Otevřete aplikaci na `http://localhost/rezervace-tablety-kostra/public/`
+5. Otevřete aplikaci na `http://localhost/`
 
-Adresa v kroku 5 je pevná: složka projektu se do kontejneru připojuje vždy
-pod názvem `rezervace-tablety-kostra`, ať se repozitář jmenuje jakkoli.
+Kořenem webového serveru je složka `public/`. Ostatní části projektu
+(`src/`, `config/`, `db/`, `.git/`) leží mimo ni a z prohlížeče se otevřít
+nedají.
 
 **Ukončení a obnovení dat**
 
@@ -162,6 +166,15 @@ v [docs/popis-reseni.md](docs/popis-reseni.md).
   zrušení); aplikace funguje i bez něj
 - Python 3 s matplotlib jen pro vykreslení `docs/schema.png`
 
+## Použití AI
+
+Návrh (`docs/navrh.html`) i celé řešení vygeneroval Claude Code (model Claude
+Opus) podle zadání a návrhu: databázové schéma, ukázková data, PHP kód,
+šablony, CSS, ER diagram i tento README. Hashe hesel v `db/seed.sql` nejsou
+vymyšlené, spočítalo je PHP v kontejneru přes `password_hash()`. Claude Code
+také ověřil funkčnost skriptem s `curl` (přihlášení obou rolí, vytvoření
+rezervace, kolize, navazující termín, podvržené zařízení v opravě, zrušení
+cizí rezervace, 403 pro učitele) a prohlédl vzhled v prohlížeči.
 
 ## Stav dokončení
 
